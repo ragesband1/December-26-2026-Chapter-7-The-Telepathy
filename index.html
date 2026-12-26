@@ -1,0 +1,1577 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Chapter 7: The Telepathy — 3D Action RPG</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Cinzel:wght@600;700;800&display=swap');
+
+    :root {
+      --bg-dark: #070b12;
+      --panel: rgba(11, 18, 30, 0.84);
+      --border: rgba(148, 163, 184, 0.22);
+      --accent: #38bdf8;
+      --telepathy: #a855f7;
+      --danger: #ef4444;
+      --gold: #f59e0b;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg-dark);
+      color: #f1f5f9;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    }
+
+    .font-display {
+      font-family: 'Cinzel', Georgia, serif;
+    }
+
+    #game-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: crosshair;
+    }
+
+    .glass {
+      background: var(--panel);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid var(--border);
+    }
+
+    .telepathy-glow {
+      box-shadow: 0 0 28px rgba(168, 85, 247, 0.35), inset 0 0 12px rgba(56, 189, 248, 0.18);
+    }
+
+    .scroll-thin::-webkit-scrollbar {
+      width: 6px;
+    }
+    .scroll-thin::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.35);
+      border-radius: 9999px;
+    }
+
+    @keyframes pulseRing {
+      0% { transform: scale(0.8); opacity: 0.9; }
+      100% { transform: scale(1.7); opacity: 0; }
+    }
+    .animate-ring {
+      animation: pulseRing 1.4s ease-out infinite;
+    }
+  </style>
+</head>
+<body>
+  <!-- Main 3D Canvas -->
+  <canvas id="game-canvas"></canvas>
+
+  <!-- Crosshair (First-Person / Combat) -->
+  <div id="crosshair" class="pointer-events-none fixed inset-0 hidden items-center justify-center z-20">
+    <div class="w-6 h-6 rounded-full border border-sky-300/70 flex items-center justify-center">
+      <div class="w-1.5 h-1.5 rounded-full bg-purple-400"></div>
+    </div>
+  </div>
+
+  <!-- Title Screen Overlay -->
+  <div id="title-screen" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-gradient-to-b from-slate-950/90 via-slate-900/85 to-slate-950/95">
+    <div class="glass telepathy-glow max-w-2xl w-full rounded-2xl p-6 sm:p-8 space-y-5">
+      <div class="flex flex-wrap items-center justify-between gap-2 text-xs uppercase tracking-widest text-sky-300/90">
+        <span>March 3 2017</span>
+        <span>By Josephat Morns</span>
+        <span>3D Action RPG</span>
+      </div>
+
+      <div>
+        <p class="text-xs uppercase tracking-[0.25em] text-purple-300 font-semibold">Vilchos Homes Chronicles</p>
+        <h1 class="font-display text-3xl sm:text-5xl font-extrabold tracking-wide text-white mt-1">
+          Chapter 7: The Telepathy
+        </h1>
+      </div>
+
+      <div class="rounded-xl bg-slate-950/65 border border-slate-700/70 p-4 text-sm leading-relaxed text-slate-200 max-h-52 overflow-y-auto scroll-thin space-y-2.5">
+        <p>
+          Once upon a time there lived a home named <strong>Vilchos Homes</strong>, where people communicated through thoughts—telepathy—including a devoted family. One day, a stubborn young man named <strong>Levkosh</strong> refused to heed his parents’ telepathic warning: <em>“Please don’t do it; without us you’re in danger.”</em>
+        </p>
+        <p>
+          Driven by pride and restlessness, Levkosh ventured out alone. Kidnappers ambushed him, severing his bond. Now, in this playable 3D chronicle, you can heed the telepathy, awaken Levkosh’s mind-powers, rescue the shards of memory, and confront the Kidnapper Boss to rewrite his fate—or witness the moral lesson.
+        </p>
+        <p class="text-amber-300/90 text-xs">
+          <strong>Moral Lesson:</strong> Family is more important than pride. Humility and obedience protect us from suffering.
+        </p>
+      </div>
+
+      <!-- Class Selection on Title -->
+      <div>
+        <label class="block text-xs uppercase tracking-wider text-slate-400 mb-2">Choose Levkosh's Class</label>
+        <div id="title-class-grid" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+          <button data-class="Telepath Vanguard" class="class-pick rounded-xl p-3 text-left border border-sky-400 bg-sky-500/15 transition">
+            <div class="font-semibold text-sm text-sky-200">Telepath Vanguard</div>
+            <div class="text-[11px] text-slate-300 mt-0.5">Balanced ATK, DEF &amp; Mind Blade</div>
+          </button>
+          <button data-class="Mind Weaver" class="class-pick rounded-xl p-3 text-left border border-slate-700 bg-slate-900/60 hover:border-purple-400 transition">
+            <div class="font-semibold text-sm text-purple-200">Mind Weaver</div>
+            <div class="text-[11px] text-slate-300 mt-0.5">High TP, AoE Pulse &amp; Resonance</div>
+          </button>
+          <button data-class="Warden" class="class-pick rounded-xl p-3 text-left border border-slate-700 bg-slate-900/60 hover:border-amber-400 transition">
+            <div class="font-semibold text-sm text-amber-200">Warden</div>
+            <div class="text-[11px] text-slate-300 mt-0.5">High HP &amp; DEF, Unyielding Guard</div>
+          </button>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+        <div class="text-xs text-slate-400">
+          WASD Move · Shift Sprint · Space Jump · Click Attack · E Interact · Q Pulse · V Camera · Tab/M Menus
+        </div>
+        <button id="btn-play" class="px-7 py-3 rounded-xl font-bold text-sm uppercase tracking-wider bg-gradient-to-r from-sky-500 via-purple-500 to-fuchsia-500 hover:brightness-110 active:scale-95 transition shadow-lg shadow-purple-500/30">
+          Enter Vilchos Homes
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- HUD -->
+  <div id="hud" class="hidden fixed inset-0 pointer-events-none z-10 p-3 sm:p-4 flex flex-col justify-between">
+    <!-- Top Row -->
+    <div class="flex items-start justify-between gap-3">
+      <!-- Player Vitals -->
+      <div class="glass rounded-xl p-3 w-64 sm:w-72 pointer-events-auto">
+        <div class="flex items-center justify-between text-xs mb-1.5">
+          <div>
+            <span class="font-bold text-white">Levkosh</span>
+            <span id="hud-class" class="ml-1.5 text-purple-300">Telepath Vanguard</span>
+          </div>
+          <span class="px-2 py-0.5 rounded bg-sky-500/20 text-sky-300 font-semibold">Lv.<span id="hud-level">1</span></span>
+        </div>
+
+        <!-- HP -->
+        <div class="mb-1.5">
+          <div class="flex justify-between text-[11px] text-slate-300 mb-0.5">
+            <span>HP</span>
+            <span id="hud-hp-text">120 / 120</span>
+          </div>
+          <div class="h-2.5 rounded-full bg-slate-800 overflow-hidden">
+            <div id="hud-hp-bar" class="h-full bg-gradient-to-r from-rose-600 to-red-400 transition-all duration-150" style="width:100%"></div>
+          </div>
+        </div>
+
+        <!-- TP (Telepathy) -->
+        <div class="mb-1.5">
+          <div class="flex justify-between text-[11px] text-slate-300 mb-0.5">
+            <span>TP (Telepathy)</span>
+            <span id="hud-tp-text">100 / 100</span>
+          </div>
+          <div class="h-2 rounded-full bg-slate-800 overflow-hidden">
+            <div id="hud-tp-bar" class="h-full bg-gradient-to-r from-purple-600 to-sky-400 transition-all duration-150" style="width:100%"></div>
+          </div>
+        </div>
+
+        <!-- XP -->
+        <div>
+          <div class="flex justify-between text-[10px] text-slate-400 mb-0.5">
+            <span>XP</span>
+            <span id="hud-xp-text">0 / 100</span>
+          </div>
+          <div class="h-1.5 rounded-full bg-slate-800 overflow-hidden">
+            <div id="hud-xp-bar" class="h-full bg-amber-400 transition-all duration-150" style="width:0%"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Boss Bar (when engaged) -->
+      <div id="boss-hud" class="hidden glass rounded-xl px-4 py-2.5 w-72 sm:w-96 border-rose-500/40">
+        <div class="flex justify-between text-xs font-bold text-rose-300 mb-1">
+          <span>KIDNAPPER OVERLORD (BOSS)</span>
+          <span id="boss-hp-text">450 / 450</span>
+        </div>
+        <div class="h-3 rounded-full bg-slate-900 overflow-hidden border border-rose-500/30">
+          <div id="boss-hp-bar" class="h-full bg-gradient-to-r from-red-700 via-rose-500 to-amber-500 transition-all duration-150" style="width:100%"></div>
+        </div>
+      </div>
+
+      <!-- Mini-Map & Quick Buttons -->
+      <div class="flex flex-col items-end gap-2 pointer-events-auto">
+        <div class="glass rounded-xl p-1.5 relative">
+          <canvas id="minimap" width="136" height="136" class="rounded-lg block bg-slate-950/90"></canvas>
+          <div class="text-[10px] text-center text-slate-400 mt-1">Vilchos Radar</div>
+        </div>
+        <div class="flex flex-wrap gap-1.5">
+          <button data-modal="quests" class="hud-btn glass px-2.5 py-1.5 rounded-lg text-[11px] font-semibold hover:border-sky-400">Quests [J]</button>
+          <button data-modal="inventory" class="hud-btn glass px-2.5 py-1.5 rounded-lg text-[11px] font-semibold hover:border-sky-400">Bag [I]</button>
+          <button data-modal="skills" class="hud-btn glass px-2.5 py-1.5 rounded-lg text-[11px] font-semibold hover:border-purple-400">Skills [K]</button>
+          <button data-modal="stats" class="hud-btn glass px-2.5 py-1.5 rounded-lg text-[11px] font-semibold hover:border-amber-400">Stats [C]</button>
+          <button id="btn-cam-toggle" class="glass px-2.5 py-1.5 rounded-lg text-[11px] font-semibold text-sky-300 hover:border-sky-400">Cam: 3rd [V]</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Telepathy Whisper Banner -->
+    <div id="telepathy-banner" class="mx-auto max-w-xl glass telepathy-glow rounded-xl px-4 py-2.5 text-center opacity-0 transition-opacity duration-300">
+      <div class="text-[10px] uppercase tracking-[0.22em] text-purple-300 font-semibold">Telepathic Resonance</div>
+      <div id="telepathy-text" class="text-xs sm:text-sm text-slate-100 mt-0.5"></div>
+    </div>
+
+    <!-- Bottom Row: Controls & Interaction Prompt -->
+    <div class="flex flex-col items-center gap-2">
+      <div id="interact-prompt" class="hidden glass rounded-full px-4 py-1.5 text-xs font-semibold text-amber-300 border-amber-400/50">
+        Press [E] to interact
+      </div>
+
+      <div class="glass rounded-xl px-3 py-2 flex items-center gap-2 pointer-events-auto text-xs">
+        <button id="btn-attack" class="px-3 py-1.5 rounded-lg bg-rose-600/80 hover:bg-rose-500 font-semibold">Attack [LMB]</button>
+        <button id="btn-pulse" class="px-3 py-1.5 rounded-lg bg-purple-600/80 hover:bg-purple-500 font-semibold">Mind Pulse [Q]</button>
+        <button id="btn-heal" class="px-3 py-1.5 rounded-lg bg-emerald-600/80 hover:bg-emerald-500 font-semibold">Family Bond Heal [R]</button>
+        <span class="hidden md:inline text-slate-400 pl-2">Click canvas to lock mouse look · ESC to unlock</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Dialogue Box -->
+  <div id="dialogue-modal" class="hidden fixed inset-x-0 bottom-20 z-30 flex justify-center px-4">
+    <div class="glass telepathy-glow max-w-xl w-full rounded-2xl p-5 space-y-3">
+      <div class="flex items-center justify-between">
+        <span id="dialogue-speaker" class="font-display font-bold text-purple-300 text-base"></span>
+        <span class="text-[11px] text-slate-400">Telepathic Channel</span>
+      </div>
+      <p id="dialogue-text" class="text-sm text-slate-100 leading-relaxed"></p>
+      <div class="flex justify-end gap-2">
+        <button id="dialogue-close" class="px-4 py-1.5 rounded-lg bg-sky-500/80 hover:bg-sky-500 text-xs font-bold">Close [E / Esc]</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modals Container (Quests, Inventory, Skills, Stats) -->
+  <div id="modal-backdrop" class="hidden fixed inset-0 z-40 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass rounded-2xl max-w-2xl w-full p-5 sm:p-6 space-y-4 max-h-[85vh] overflow-y-auto scroll-thin">
+      <div class="flex items-center justify-between border-b border-slate-700/70 pb-3">
+        <h2 id="modal-title" class="font-display text-xl font-bold text-white">Menu</h2>
+        <button id="modal-close" class="px-3 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold">Close</button>
+      </div>
+      <div id="modal-body" class="space-y-3 text-sm"></div>
+    </div>
+  </div>
+
+  <!-- Ending / Moral Lesson Screen -->
+  <div id="ending-screen" class="hidden fixed inset-0 z-50 bg-slate-950/92 flex items-center justify-center p-4">
+    <div class="glass telepathy-glow max-w-xl w-full rounded-2xl p-7 text-center space-y-4">
+      <div class="text-xs uppercase tracking-[0.25em] text-amber-300 font-semibold">Chapter 7 Complete</div>
+      <h2 id="ending-title" class="font-display text-3xl font-extrabold text-white">Echoes of Vilchos Homes</h2>
+      <p id="ending-summary" class="text-sm text-slate-200 leading-relaxed"></p>
+      <div class="rounded-xl bg-slate-900/80 border border-amber-400/30 p-4 text-xs text-amber-200 leading-relaxed">
+        <strong>Moral Lesson:</strong> Family is more important than others. Don’t depend on yourself in pride or boastfulness—be humble, because obeying guidance protects us from suffering.
+      </div>
+      <div class="flex justify-center gap-3 pt-2">
+        <button id="btn-continue" class="px-5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold">Continue Exploring</button>
+        <button id="btn-restart" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-sky-500 to-purple-500 text-xs font-bold">Restart Chapter</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import * as THREE from 'https://unpkg.com/three@0.160.0/build/three.module.js';
+
+    // =========================================================================
+    // PROCEDURAL WEB AUDIO SFX (Surface Footsteps, Telepathy Pulse, Combat)
+    // =========================================================================
+    class SoundEngine {
+      constructor() {
+        this.ctx = null;
+      }
+      init() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) this.ctx = new AudioCtx();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume().catch(() => {});
+        }
+      }
+      playFootstep(surface = 'grass') {
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        const baseFreq = surface === 'stone' ? 175 : surface === 'wood' ? 130 : 95;
+        osc.type = surface === 'stone' ? 'triangle' : 'sine';
+        osc.frequency.setValueAtTime(baseFreq + Math.random() * 25, now);
+        osc.frequency.exponentialRampToValueAtTime(38, now + 0.08);
+        gain.gain.setValueAtTime(0.08, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+        osc.connect(gain).connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.1);
+      }
+      playSwing() {
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(320, now);
+        osc.frequency.exponentialRampToValueAtTime(85, now + 0.14);
+        gain.gain.setValueAtTime(0.07, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+        osc.connect(gain).connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.16);
+      }
+      playHit(heavy = false) {
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'square';
+        osc.frequency.setValueAtTime(heavy ? 110 : 180, now);
+        osc.frequency.exponentialRampToValueAtTime(32, now + (heavy ? 0.22 : 0.12));
+        gain.gain.setValueAtTime(heavy ? 0.14 : 0.09, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + (heavy ? 0.24 : 0.13));
+        osc.connect(gain).connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.25);
+      }
+      playTelepathy() {
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        [440, 660, 880].forEach((freq, i) => {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, now + i * 0.04);
+          osc.frequency.exponentialRampToValueAtTime(freq * 1.25, now + 0.45);
+          gain.gain.setValueAtTime(0.05, now + i * 0.04);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.5);
+          osc.connect(gain).connect(this.ctx.destination);
+          osc.start(now + i * 0.04);
+          osc.stop(now + 0.52);
+        });
+      }
+      playPickup() {
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(523.25, now);
+        osc.frequency.setValueAtTime(783.99, now + 0.08);
+        gain.gain.setValueAtTime(0.09, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+        osc.connect(gain).connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.26);
+      }
+    }
+
+    const sfx = new SoundEngine();
+
+    // =========================================================================
+    // ARTICULATED 3D HUMANOID RIG BUILDER
+    // Implements: Hips root, Spine/Chest/UpperChest, Neck/Head/Jaw/Eyes,
+    // Clavicles/UpperArm/UpperArmTwist/ForearmTwist/Hand/Phalanges,
+    // Thigh/Knee/Shin, Foot/Toes + procedural animation helpers.
+    // =========================================================================
+    function createHumanoidRig({
+      skinColor = 0xd9a07b,
+      shirtColor = 0x2563eb,
+      pantsColor = 0x1e293b,
+      hairColor = 0x1e1b18,
+      accentColor = 0x38bdf8,
+      scale = 1.0,
+      isBoss = false,
+    }) {
+      const root = new THREE.Group();
+      root.scale.setScalar(scale);
+
+      const skinMat = new THREE.MeshStandardMaterial({
+        color: skinColor,
+        roughness: 0.62,
+        metalness: 0.04,
+        emissive: new THREE.Color(skinColor).multiplyScalar(0.08), // subtle SSS-like warmth
+      });
+      const shirtMat = new THREE.MeshStandardMaterial({ color: shirtColor, roughness: 0.72, metalness: 0.08 });
+      const pantsMat = new THREE.MeshStandardMaterial({ color: pantsColor, roughness: 0.8, metalness: 0.05 });
+      const hairMat = new THREE.MeshStandardMaterial({ color: hairColor, roughness: 0.85 });
+      const accentMat = new THREE.MeshStandardMaterial({
+        color: accentColor,
+        emissive: accentColor,
+        emissiveIntensity: isBoss ? 0.85 : 0.45,
+        roughness: 0.3,
+      });
+
+      // 1. Pelvis / Hips (Root bone)
+      const hips = new THREE.Group();
+      hips.position.set(0, 1.02, 0);
+      root.add(hips);
+
+      const pelvisMesh = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.18, 0.26), pantsMat);
+      pelvisMesh.castShadow = true;
+      hips.add(pelvisMesh);
+
+      // 2. Thorax, Ribcage & Abdomen (Spine -> Chest -> UpperChest)
+      const spine = new THREE.Group();
+      spine.position.set(0, 0.1, 0);
+      hips.add(spine);
+      const spineMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.16, 0.22, 10), shirtMat);
+      spineMesh.position.y = 0.11;
+      spineMesh.castShadow = true;
+      spine.add(spineMesh);
+
+      const chest = new THREE.Group();
+      chest.position.set(0, 0.22, 0);
+      spine.add(chest);
+      const chestMesh = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.24, 0.28), shirtMat);
+      chestMesh.position.y = 0.12;
+      chestMesh.castShadow = true;
+      chest.add(chestMesh);
+
+      const upperChest = new THREE.Group();
+      upperChest.position.set(0, 0.24, 0);
+      chest.add(upperChest);
+      const collarMesh = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.1, 0.25), accentMat);
+      collarMesh.position.y = 0.04;
+      upperChest.add(collarMesh);
+
+      // 3. Neck, Cranium & Facial Rig (Head, Jaw, LeftEye, RightEye)
+      const neck = new THREE.Group();
+      neck.position.set(0, 0.09, 0);
+      upperChest.add(neck);
+      const neckMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.1, 0.12, 10), skinMat);
+      neckMesh.position.y = 0.06;
+      neck.add(neckMesh);
+
+      const head = new THREE.Group();
+      head.position.set(0, 0.13, 0);
+      neck.add(head);
+
+      const cranium = new THREE.Mesh(new THREE.SphereGeometry(0.175, 16, 14), skinMat);
+      cranium.scale.set(0.92, 1.08, 0.98);
+      cranium.position.y = 0.14;
+      cranium.castShadow = true;
+      head.add(cranium);
+
+      // Hair / Crown
+      const hair = new THREE.Mesh(new THREE.SphereGeometry(0.185, 14, 12, 0, Math.PI * 2, 0, Math.PI * 0.62), hairMat);
+      hair.position.set(0, 0.17, -0.02);
+      head.add(hair);
+
+      // Eyes + Telepathy glow
+      const eyeMat = new THREE.MeshStandardMaterial({
+        color: 0xffffff,
+        emissive: accentColor,
+        emissiveIntensity: 1.2,
+      });
+      const leftEye = new THREE.Mesh(new THREE.SphereGeometry(0.028, 8, 8), eyeMat);
+      leftEye.position.set(-0.062, 0.15, 0.155);
+      const rightEye = leftEye.clone();
+      rightEye.position.x = 0.062;
+      head.add(leftEye, rightEye);
+
+      // Separate Jaw bone
+      const jaw = new THREE.Group();
+      jaw.position.set(0, 0.06, 0.04);
+      head.add(jaw);
+      const jawMesh = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.08, 0.12), skinMat);
+      jawMesh.position.set(0, -0.02, 0.03);
+      jaw.add(jawMesh);
+
+      // Helper for Arms + Twist Bones + Hand + Phalanges
+      function buildArm(side) {
+        const sign = side === 'left' ? -1 : 1;
+        const clavicle = new THREE.Group();
+        clavicle.position.set(sign * 0.12, 0.06, 0);
+        upperChest.add(clavicle);
+
+        const upperArm = new THREE.Group();
+        upperArm.position.set(sign * 0.14, 0, 0);
+        clavicle.add(upperArm);
+
+        // UpperArmTwist segment
+        const upperArmTwist = new THREE.Group();
+        upperArm.add(upperArmTwist);
+        const upperMesh = new THREE.Mesh(new THREE.CapsuleGeometry(0.065, 0.24, 6, 10), shirtMat);
+        upperMesh.position.y = -0.17;
+        upperMesh.castShadow = true;
+        upperArmTwist.add(upperMesh);
+
+        const lowerArm = new THREE.Group();
+        lowerArm.position.set(0, -0.34, 0);
+        upperArm.add(lowerArm);
+
+        // ForearmTwist segment
+        const forearmTwist = new THREE.Group();
+        lowerArm.add(forearmTwist);
+        const lowerMesh = new THREE.Mesh(new THREE.CapsuleGeometry(0.055, 0.22, 6, 10), skinMat);
+        lowerMesh.position.y = -0.14;
+        lowerMesh.castShadow = true;
+        forearmTwist.add(lowerMesh);
+
+        const hand = new THREE.Group();
+        hand.position.set(0, -0.29, 0);
+        lowerArm.add(hand);
+
+        const palm = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.1, 0.05), skinMat);
+        palm.position.y = -0.04;
+        hand.add(palm);
+
+        // Simplified phalanges (3-segment finger clusters)
+        for (let f = 0; f < 3; f++) {
+          const finger = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.065, 0.022), skinMat);
+          finger.position.set((f - 1) * 0.028, -0.1, 0.008);
+          hand.add(finger);
+        }
+
+        return { clavicle, upperArm, upperArmTwist, lowerArm, forearmTwist, hand };
+      }
+
+      const leftArm = buildArm('left');
+      const rightArm = buildArm('right');
+
+      // Weapon / Telepathic Blade on Right Hand
+      const bladeGroup = new THREE.Group();
+      bladeGroup.position.set(0, -0.06, 0.04);
+      bladeGroup.rotation.x = Math.PI * 0.42;
+      rightArm.hand.add(bladeGroup);
+      const hilt = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.18, 8), hairMat);
+      bladeGroup.add(hilt);
+      const blade = new THREE.Mesh(new THREE.BoxGeometry(0.045, isBoss ? 1.15 : 0.85, 0.015), accentMat);
+      blade.position.y = isBoss ? 0.62 : 0.48;
+      bladeGroup.add(blade);
+
+      // Helper for Legs + Knee + Shin + Foot + Toes
+      function buildLeg(side) {
+        const sign = side === 'left' ? -1 : 1;
+        const thigh = new THREE.Group();
+        thigh.position.set(sign * 0.12, -0.06, 0);
+        hips.add(thigh);
+
+        const thighMesh = new THREE.Mesh(new THREE.CapsuleGeometry(0.085, 0.34, 6, 10), pantsMat);
+        thighMesh.position.y = -0.22;
+        thighMesh.castShadow = true;
+        thigh.add(thighMesh);
+
+        const knee = new THREE.Group();
+        knee.position.set(0, -0.46, 0);
+        thigh.add(knee);
+
+        const shin = new THREE.Mesh(new THREE.CapsuleGeometry(0.068, 0.34, 6, 10), pantsMat);
+        shin.position.y = -0.22;
+        shin.castShadow = true;
+        knee.add(shin);
+
+        const foot = new THREE.Group();
+        foot.position.set(0, -0.46, 0);
+        knee.add(foot);
+
+        const footMesh = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.08, 0.22), hairMat);
+        footMesh.position.set(0, -0.04, 0.05);
+        foot.add(footMesh);
+
+        const toes = new THREE.Group();
+        toes.position.set(0, -0.05, 0.15);
+        foot.add(toes);
+        const toeMesh = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.05, 0.08), hairMat);
+        toeMesh.position.z = 0.03;
+        toes.add(toeMesh);
+
+        return { thigh, knee, foot, toes };
+      }
+
+      const leftLeg = buildLeg('left');
+      const rightLeg = buildLeg('right');
+
+      return {
+        root,
+        hips,
+        spine,
+        chest,
+        upperChest,
+        neck,
+        head,
+        jaw,
+        leftArm,
+        rightArm,
+        leftLeg,
+        rightLeg,
+        bladeGroup,
+      };
+    }
+
+    function animateRig(rig, time, speedRatio, attackPhase, hitFlash, isBoss = false) {
+      // Breathing idle (Chest & UpperChest)
+      const breath = Math.sin(time * (isBoss ? 2.2 : 3.0));
+      rig.chest.rotation.x = breath * 0.045;
+      rig.upperChest.rotation.x = -breath * 0.03;
+      rig.jaw.rotation.x = Math.max(0, Math.sin(time * 1.4)) * 0.06;
+
+      // Clavicle auto-lift when raising arm
+      const armLift = attackPhase > 0 ? Math.sin(attackPhase * Math.PI) * 0.9 : 0;
+      rig.rightArm.clavicle.position.y = 0.06 + armLift * 0.06;
+      rig.rightArm.clavicle.rotation.z = -armLift * 0.25;
+
+      // Walk/Run cycle
+      const cycle = time * (isBoss ? 5.5 : 8.5);
+      const swing = Math.sin(cycle) * speedRatio;
+      rig.leftLeg.thigh.rotation.x = swing * 0.72;
+      rig.leftLeg.knee.rotation.x = Math.max(0, -Math.cos(cycle)) * 0.65 * speedRatio;
+      rig.rightLeg.thigh.rotation.x = -swing * 0.72;
+      rig.rightLeg.knee.rotation.x = Math.max(0, Math.cos(cycle)) * 0.65 * speedRatio;
+
+      rig.leftArm.upperArm.rotation.x = -swing * 0.55;
+      rig.leftArm.lowerArm.rotation.x = -0.35 - Math.max(0, swing) * 0.35;
+
+      // Arm twist (candy-wrapper prevention)
+      rig.leftArm.upperArmTwist.rotation.y = swing * 0.25;
+      rig.rightArm.forearmTwist.rotation.y = attackPhase * Math.PI * 0.5;
+
+      // Combat swing
+      if (attackPhase > 0) {
+        const s = Math.sin(attackPhase * Math.PI);
+        rig.rightArm.upperArm.rotation.x = -1.4 * s - 0.3;
+        rig.rightArm.lowerArm.rotation.x = -0.4 * s;
+        rig.spine.rotation.y = -s * 0.45;
+      } else {
+        rig.rightArm.upperArm.rotation.x = swing * 0.4 - 0.25;
+        rig.rightArm.lowerArm.rotation.x = -0.45;
+        rig.spine.rotation.y = swing * 0.12;
+      }
+
+      // Hit reaction / root offset
+      rig.hips.position.y = 1.02 + Math.abs(Math.sin(cycle)) * 0.04 * speedRatio + (hitFlash > 0 ? 0.08 : 0);
+      rig.head.rotation.z = hitFlash > 0 ? Math.sin(time * 40) * 0.25 : 0;
+    }
+
+    // =========================================================================
+    // GAME STATE, CLASSES, QUESTS, INVENTORY & SKILL TREE
+    // =========================================================================
+    const CLASS_PRESETS = {
+      'Telepath Vanguard': { hp: 130, tp: 110, atk: 24, def: 12, spd: 8.5, accent: 0x38bdf8 },
+      'Mind Weaver':       { hp: 105, tp: 160, atk: 20, def: 9,  spd: 9.2, accent: 0xa855f7 },
+      'Warden':            { hp: 175, tp: 90,  atk: 21, def: 18, spd: 7.8, accent: 0xf59e0b },
+    };
+
+    const state = {
+      started: false,
+      ended: false,
+      className: 'Telepath Vanguard',
+      level: 1,
+      xp: 0,
+      xpToNext: 100,
+      skillPoints: 1,
+      hp: 130,
+      maxHp: 130,
+      tp: 110,
+      maxTp: 110,
+      baseAtk: 24,
+      baseDef: 12,
+      baseSpd: 8.5,
+      cameraMode: 'third', // 'third' | 'first'
+      yaw: 0,
+      pitch: 0.22,
+      velY: 0,
+      grounded: true,
+      attackTimer: 0,
+      pulseCooldown: 0,
+      healCooldown: 0,
+      hitstop: 0,
+      stepAccum: 0,
+      shardsCollected: 0,
+      bossDefeated: false,
+      skills: {
+        mindPulse: true,
+        telepathicShield: false,
+        resonanceBlade: false,
+      },
+      inventory: [
+        { id: 'relic_locket', name: 'Parents’ Telepathic Locket', type: 'relic', atk: 4, def: 4, equipped: true },
+        { id: 'herb_tea', name: 'Vilchos Mind Herb', type: 'consumable', heal: 45, count: 3 },
+      ],
+      quests: [
+        { id: 'q_heed', title: 'Heed the Telepathy', desc: 'Speak with Mother Elena or Elder Tomas in Vilchos Homes.', done: false },
+        { id: 'q_shards', title: 'Collect Memory Shards', desc: 'Gather 3 glowing Memory Shards across Vilchos Homes.', done: false },
+        { id: 'q_boss', title: 'Defeat the Kidnapper Boss', desc: 'Confront and defeat the Kidnapper Overlord at the north ridge.', done: false },
+      ],
+    };
+
+    function getTotalStats() {
+      let bonusAtk = 0;
+      let bonusDef = 0;
+      for (const item of state.inventory) {
+        if (item.equipped) {
+          bonusAtk += item.atk || 0;
+          bonusDef += item.def || 0;
+        }
+      }
+      if (state.skills.resonanceBlade) bonusAtk += 10;
+      if (state.skills.telepathicShield) bonusDef += 8;
+      return {
+        atk: state.baseAtk + bonusAtk + (state.level - 1) * 4,
+        def: state.baseDef + bonusDef + (state.level - 1) * 2,
+        spd: state.baseSpd,
+      };
+    }
+
+    // =========================================================================
+    // THREE.JS SCENE & VILCHOS HOMES 3D ENVIRONMENT
+    // =========================================================================
+    const canvas = document.getElementById('game-canvas');
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x09111e);
+    scene.fog = new THREE.FogExp2(0x0d1829, 0.016);
+
+    const camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.1, 220);
+
+    // Lighting
+    const hemiLight = new THREE.HemisphereLight(0x7dd3fc, 0x1e293b, 0.9);
+    scene.add(hemiLight);
+
+    const dirLight = new THREE.DirectionalLight(0xfde68a, 1.45);
+    dirLight.position.set(35, 55, 25);
+    dirLight.castShadow = true;
+    dirLight.shadow.mapSize.set(2048, 2048);
+    dirLight.shadow.camera.near = 5;
+    dirLight.shadow.camera.far = 150;
+    const d = 55;
+    dirLight.shadow.camera.left = -d;
+    dirLight.shadow.camera.right = d;
+    dirLight.shadow.camera.top = d;
+    dirLight.shadow.camera.bottom = -d;
+    scene.add(dirLight);
+
+    // Terrain Height Function (Ground Raycast / Surface Query)
+    function getTerrainHeight(x, z) {
+      const distFromCenter = Math.hypot(x, z);
+      const ridge = distFromCenter > 26 ? Math.min(4.5, (distFromCenter - 26) * 0.14) : 0;
+      const undulation = Math.sin(x * 0.08) * Math.cos(z * 0.08) * 0.55;
+      return ridge + undulation;
+    }
+
+    function getSurfaceType(x, z) {
+      if (Math.abs(x) < 3.2 && z > -35 && z < 20) return 'stone';
+      if (Math.hypot(x - 12, z - 8) < 6) return 'wood';
+      return 'grass';
+    }
+
+    // Ground Mesh
+    const groundGeo = new THREE.PlaneGeometry(160, 160, 80, 80);
+    groundGeo.rotateX(-Math.PI / 2);
+    const posAttr = groundGeo.attributes.position;
+    for (let i = 0; i < posAttr.count; i++) {
+      const x = posAttr.getX(i);
+      const z = posAttr.getZ(i);
+      posAttr.setY(i, getTerrainHeight(x, z));
+    }
+    groundGeo.computeVertexNormals();
+    const groundMat = new THREE.MeshStandardMaterial({ color: 0x1b3b2b, roughness: 0.92 });
+    const ground = new THREE.Mesh(groundGeo, groundMat);
+    ground.receiveShadow = true;
+    scene.add(ground);
+
+    // Stone Pathway
+    const pathMat = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.85 });
+    const pathMesh = new THREE.Mesh(new THREE.BoxGeometry(5.5, 0.18, 52), pathMat);
+    pathMesh.position.set(0, 0.08, -6);
+    pathMesh.receiveShadow = true;
+    scene.add(pathMesh);
+
+    // Vilchos Homes Houses & Trees
+    const wallMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.78 });
+    const roofMat = new THREE.MeshStandardMaterial({ color: 0x1d4ed8, roughness: 0.65 });
+    const glowWinMat = new THREE.MeshStandardMaterial({ color: 0xfef08a, emissive: 0xf59e0b, emissiveIntensity: 1.2 });
+
+    const housePositions = [
+      [-13, 6, 0.4],
+      [13, 8, -0.4],
+      [-15, -10, 0.2],
+      [15, -12, -0.3],
+    ];
+    housePositions.forEach(([hx, hz, rotY]) => {
+      const g = new THREE.Group();
+      const hy = getTerrainHeight(hx, hz);
+      g.position.set(hx, hy, hz);
+      g.rotation.y = rotY;
+      const body = new THREE.Mesh(new THREE.BoxGeometry(7.5, 4.2, 6.5), wallMat);
+      body.position.y = 2.1;
+      body.castShadow = true;
+      body.receiveShadow = true;
+      const roof = new THREE.Mesh(new THREE.ConeGeometry(6.1, 2.8, 4), roofMat);
+      roof.position.y = 5.6;
+      roof.rotation.y = Math.PI / 4;
+      roof.castShadow = true;
+      const win = new THREE.Mesh(new THREE.BoxGeometry(1.4, 1.1, 0.2), glowWinMat);
+      win.position.set(0, 2.2, 3.3);
+      g.add(body, roof, win);
+      scene.add(g);
+    });
+
+    // Trees
+    const trunkMat = new THREE.MeshStandardMaterial({ color: 0x451a03, roughness: 0.95 });
+    const leafMat = new THREE.MeshStandardMaterial({ color: 0x14532d, roughness: 0.85 });
+    for (let i = 0; i < 42; i++) {
+      const angle = (i / 42) * Math.PI * 2;
+      const radius = 24 + (i % 4) * 7.5;
+      const tx = Math.cos(angle) * radius;
+      const tz = Math.sin(angle) * radius;
+      if (Math.abs(tx) < 5 && tz < 0) continue;
+      const tree = new THREE.Group();
+      tree.position.set(tx, getTerrainHeight(tx, tz), tz);
+      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.5, 3.2, 7), trunkMat);
+      trunk.position.y = 1.6;
+      trunk.castShadow = true;
+      const crown = new THREE.Mesh(new THREE.ConeGeometry(2.3, 5.2, 7), leafMat);
+      crown.position.y = 5.2;
+      crown.castShadow = true;
+      tree.add(trunk, crown);
+      scene.add(tree);
+    }
+
+    // Protagonist: Levkosh
+    const levkoshRig = createHumanoidRig({
+      skinColor: 0xd9a07b,
+      shirtColor: 0x1d4ed8,
+      pantsColor: 0x0f172a,
+      hairColor: 0x111827,
+      accentColor: 0x38bdf8,
+    });
+    levkoshRig.root.position.set(0, getTerrainHeight(0, 14), 14);
+    scene.add(levkoshRig.root);
+
+    // Telepathy Pulse Ring Mesh
+    const pulseRingGeo = new THREE.RingGeometry(0.4, 1.0, 32);
+    pulseRingGeo.rotateX(-Math.PI / 2);
+    const pulseRingMat = new THREE.MeshBasicMaterial({
+      color: 0xc084fc,
+      transparent: true,
+      opacity: 0,
+      side: THREE.DoubleSide,
+    });
+    const pulseRing = new THREE.Mesh(pulseRingGeo, pulseRingMat);
+    scene.add(pulseRing);
+
+    // NPCs (Parents / Family in Vilchos Homes)
+    const npcs = [
+      {
+        name: 'Mother Elena (Telepathy)',
+        x: -5.5,
+        z: 9.5,
+        rig: createHumanoidRig({ skinColor: 0xe2ab88, shirtColor: 0x7e22ce, pantsColor: 0x312e81, accentColor: 0xe879f9 }),
+        lines: [
+          'Levkosh… hear us through the telepathy. Please do not wander alone in pride. Without our bond, danger waits beyond Vilchos Homes.',
+          'Collect the 3 Memory Shards and defeat the Kidnapper Overlord before his darkness severs another soul.',
+        ],
+      },
+      {
+        name: 'Elder Tomas',
+        x: 5.5,
+        z: 9.5,
+        rig: createHumanoidRig({ skinColor: 0xc68b67, shirtColor: 0x0f766e, pantsColor: 0x1e293b, hairColor: 0xcbd5e1, accentColor: 0x2dd4bf }),
+        lines: [
+          'Humility is our strongest shield. Press [Q] for a Telepathic Pulse to stagger kidnappers, and [R] to draw strength from family.',
+        ],
+      },
+    ];
+    npcs.forEach((npc) => {
+      npc.rig.root.position.set(npc.x, getTerrainHeight(npc.x, npc.z), npc.z);
+      npc.rig.root.rotation.y = Math.PI;
+      scene.add(npc.rig.root);
+    });
+
+    // Memory Shards (Collectibles)
+    const shardCoords = [
+      [-11, 2],
+      [12, -4],
+      [-7, -18],
+    ];
+    const shards = shardCoords.map(([sx, sz], idx) => {
+      const mesh = new THREE.Mesh(
+        new THREE.OctahedronGeometry(0.65, 0),
+        new THREE.MeshStandardMaterial({ color: 0xe879f9, emissive: 0xa855f7, emissiveIntensity: 1.2 })
+      );
+      mesh.position.set(sx, getTerrainHeight(sx, sz) + 1.3, sz);
+      scene.add(mesh);
+      return { id: idx, mesh, collected: false };
+    });
+
+    // Enemies (Kidnapper Scouts + Boss)
+    const enemies = [];
+    function spawnEnemy(name, x, z, hp, atk, isBoss = false) {
+      const rig = createHumanoidRig({
+        skinColor: 0x9ca3af,
+        shirtColor: isBoss ? 0x450a0a : 0x1f2937,
+        pantsColor: 0x09090b,
+        hairColor: 0x09090b,
+        accentColor: isBoss ? 0xef4444 : 0xf97316,
+        scale: isBoss ? 1.55 : 1.0,
+        isBoss,
+      });
+      rig.root.position.set(x, getTerrainHeight(x, z), z);
+      scene.add(rig.root);
+      enemies.push({
+        name,
+        rig,
+        hp,
+        maxHp: hp,
+        atk,
+        isBoss,
+        attackTimer: 0,
+        hitFlash: 0,
+        alive: true,
+        knockback: new THREE.Vector3(),
+      });
+    }
+
+    spawnEnemy('Kidnapper Scout', -6, -8, 90, 10, false);
+    spawnEnemy('Kidnapper Stalker', 7, -14, 105, 12, false);
+    spawnEnemy('Kidnapper Overlord', 0, -28, 420, 20, true);
+
+    // =========================================================================
+    // INPUT HANDLING
+    // =========================================================================
+    const keys = {};
+    window.addEventListener('keydown', (e) => {
+      keys[e.code] = true;
+      if (!state.started) return;
+      if (e.code === 'KeyV') toggleCamera();
+      if (e.code === 'KeyQ') triggerMindPulse();
+      if (e.code === 'KeyR') triggerFamilyHeal();
+      if (e.code === 'KeyE') handleInteract();
+      if (e.code === 'KeyJ') openModal('quests');
+      if (e.code === 'KeyI') openModal('inventory');
+      if (e.code === 'KeyK') openModal('skills');
+      if (e.code === 'KeyC') openModal('stats');
+      if (e.code === 'Tab') {
+        e.preventDefault();
+        openModal('quests');
+      }
+      if (e.code === 'Escape') {
+        closeModals();
+        closeDialogue();
+      }
+    });
+    window.addEventListener('keyup', (e) => {
+      keys[e.code] = false;
+    });
+
+    canvas.addEventListener('mousedown', (e) => {
+      if (!state.started || state.ended) return;
+      sfx.init();
+      if (document.pointerLockElement !== canvas) {
+        canvas.requestPointerLock?.();
+      }
+      if (e.button === 0) triggerAttack();
+    });
+
+    window.addEventListener('mousemove', (e) => {
+      if (document.pointerLockElement === canvas && state.started) {
+        state.yaw -= e.movementX * 0.0032;
+        state.pitch = THREE.MathUtils.clamp(state.pitch + e.movementY * 0.0028, -0.55, 0.85);
+      }
+    });
+
+    // =========================================================================
+    // UI & GAMEPLAY ACTIONS
+    // =========================================================================
+    function showTelepathy(msg) {
+      const banner = document.getElementById('telepathy-banner');
+      document.getElementById('telepathy-text').textContent = msg;
+      banner.style.opacity = '1';
+      clearTimeout(showTelepathy._t);
+      showTelepathy._t = setTimeout(() => {
+        banner.style.opacity = '0';
+      }, 4200);
+    }
+
+    function toggleCamera() {
+      state.cameraMode = state.cameraMode === 'third' ? 'first' : 'third';
+      document.getElementById('btn-cam-toggle').textContent =
+        `Cam: ${state.cameraMode === 'third' ? '3rd' : '1st'} [V]`;
+      document.getElementById('crosshair').classList.toggle('hidden', state.cameraMode !== 'first');
+      document.getElementById('crosshair').classList.toggle('flex', state.cameraMode === 'first');
+    }
+
+    function triggerAttack() {
+      if (state.attackTimer > 0) return;
+      state.attackTimer = 0.42;
+      sfx.playSwing();
+
+      const stats = getTotalStats();
+      const playerPos = levkoshRig.root.position;
+      const forward = new THREE.Vector3(Math.sin(state.yaw), 0, Math.cos(state.yaw));
+
+      let hitAny = false;
+      for (const en of enemies) {
+        if (!en.alive) continue;
+        const toEnemy = en.rig.root.position.clone().sub(playerPos);
+        toEnemy.y = 0;
+        const dist = toEnemy.length();
+        if (dist < (en.isBoss ? 5.2 : 4.0)) {
+          toEnemy.normalize();
+          if (forward.dot(toEnemy) > 0.25 || dist < 2.2) {
+            const dmg = Math.max(6, Math.round(stats.atk * (0.9 + Math.random() * 0.25)));
+            damageEnemy(en, dmg, toEnemy.multiplyScalar(7));
+            hitAny = true;
+          }
+        }
+      }
+      if (hitAny) {
+        sfx.playHit(false);
+        state.hitstop = 0.04;
+      }
+    }
+
+    function triggerMindPulse() {
+      if (!state.skills.mindPulse || state.pulseCooldown > 0 || state.tp < 25) return;
+      state.tp -= 25;
+      state.pulseCooldown = 3.2;
+      sfx.playTelepathy();
+
+      pulseRing.position.copy(levkoshRig.root.position);
+      pulseRing.position.y += 0.4;
+      pulseRing.scale.setScalar(1);
+      pulseRingMat.opacity = 0.9;
+      pulseRing._anim = 1.0;
+
+      const stats = getTotalStats();
+      for (const en of enemies) {
+        if (!en.alive) continue;
+        const diff = en.rig.root.position.clone().sub(levkoshRig.root.position);
+        diff.y = 0;
+        if (diff.length() < 11) {
+          const dir = diff.normalize();
+          damageEnemy(en, Math.round(stats.atk * 1.45), dir.multiplyScalar(13));
+        }
+      }
+      showTelepathy('Telepathic Pulse unleashed! Surrounding kidnappers staggered.');
+    }
+
+    function triggerFamilyHeal() {
+      if (state.healCooldown > 0 || state.tp < 30) return;
+      state.tp -= 30;
+      state.healCooldown = 5.0;
+      const healAmt = 40 + state.level * 6;
+      state.hp = Math.min(state.maxHp, state.hp + healAmt);
+      sfx.playPickup();
+      showTelepathy(`Family Bond restored ${healAmt} HP.`);
+    }
+
+    function damageEnemy(en, dmg, knockback) {
+      en.hp -= dmg;
+      en.hitFlash = 0.22;
+      en.knockback.add(knockback);
+      if (en.hp <= 0) {
+        en.hp = 0;
+        en.alive = false;
+        en.rig.root.visible = false;
+        gainXp(en.isBoss ? 220 : 65);
+        state.inventory.push({
+          id: 'shard_relic_' + Date.now() + Math.random(),
+          name: en.isBoss ? 'Overlord’s Crown Relic' : 'Kidnapper Badge',
+          type: 'relic',
+          atk: en.isBoss ? 12 : 3,
+          def: en.isBoss ? 8 : 1,
+          equipped: false,
+        });
+        if (en.isBoss) {
+          state.bossDefeated = true;
+          state.quests[2].done = true;
+          showEnding(
+            'The Kidnapper Overlord Falls',
+            'Levkosh finally heard the telepathy of Vilchos Homes before it was too late. United with his family’s bond, he broke the kidnappers’ ambush and returned humbled.'
+          );
+        } else {
+          showTelepathy(`${en.name} defeated! Relic added to your bag.`);
+        }
+      }
+    }
+
+    function gainXp(amount) {
+      state.xp += amount;
+      while (state.xp >= state.xpToNext) {
+        state.xp -= state.xpToNext;
+        state.level += 1;
+        state.xpToNext = Math.round(state.xpToNext * 1.35);
+        state.maxHp += 20;
+        state.maxTp += 15;
+        state.hp = state.maxHp;
+        state.tp = state.maxTp;
+        state.skillPoints += 1;
+        sfx.playPickup();
+        showTelepathy(`Level Up! Levkosh is now Level ${state.level} (+1 Skill Point).`);
+      }
+    }
+
+    function handleInteract() {
+      const pPos = levkoshRig.root.position;
+      for (const npc of npcs) {
+        if (pPos.distanceTo(npc.rig.root.position) < 4.5) {
+          state.quests[0].done = true;
+          sfx.playTelepathy();
+          openDialogue(npc.name, npc.lines[state.shardsCollected >= 3 ? 1 : 0]);
+          return;
+        }
+      }
+    }
+
+    function openDialogue(speaker, text) {
+      document.getElementById('dialogue-speaker').textContent = speaker;
+      document.getElementById('dialogue-text').textContent = text;
+      document.getElementById('dialogue-modal').classList.remove('hidden');
+    }
+    function closeDialogue() {
+      document.getElementById('dialogue-modal').classList.add('hidden');
+    }
+
+    // =========================================================================
+    // MODALS (Quests, Inventory, Skills, Stats)
+    // =========================================================================
+    function openModal(tab) {
+      const backdrop = document.getElementById('modal-backdrop');
+      const title = document.getElementById('modal-title');
+      const body = document.getElementById('modal-body');
+      backdrop.classList.remove('hidden');
+
+      if (tab === 'quests') {
+        title.textContent = 'Quests — Vilchos Homes';
+        body.innerHTML = state.quests
+          .map(
+            (q) => `
+          <div class="rounded-xl p-3.5 border ${q.done ? 'border-emerald-500/40 bg-emerald-500/10' : 'border-slate-700 bg-slate-900/70'}">
+            <div class="flex justify-between font-semibold">
+              <span>${q.title}</span>
+              <span class="text-xs ${q.done ? 'text-emerald-300' : 'text-amber-300'}">${q.done ? 'Completed' : 'Active'}</span>
+            </div>
+            <p class="text-xs text-slate-300 mt-1">${q.desc}</p>
+          </div>`
+          )
+          .join('');
+      } else if (tab === 'inventory') {
+        title.textContent = 'Inventory & Equipment';
+        body.innerHTML = state.inventory
+          .map(
+            (item, i) => `
+          <div class="flex items-center justify-between rounded-xl p-3 border border-slate-700 bg-slate-900/70">
+            <div>
+              <div class="font-semibold">${item.name} ${item.count ? `x${item.count}` : ''}</div>
+              <div class="text-xs text-slate-400">
+                ${item.atk ? `+${item.atk} ATK ` : ''}${item.def ? `+${item.def} DEF ` : ''}${item.heal ? `Restores ${item.heal} HP` : ''}
+              </div>
+            </div>
+            ${
+              item.type === 'relic'
+                ? `<button data-equip="${i}" class="px-3 py-1 rounded-lg text-xs font-bold ${item.equipped ? 'bg-emerald-600' : 'bg-sky-600 hover:bg-sky-500'}">${item.equipped ? 'Equipped' : 'Equip'}</button>`
+                : `<button data-use="${i}" class="px-3 py-1 rounded-lg text-xs font-bold bg-amber-600 hover:bg-amber-500">Use</button>`
+            }
+          </div>`
+          )
+          .join('');
+
+        body.querySelectorAll('[data-equip]').forEach((btn) => {
+          btn.onclick = () => {
+            const idx = Number(btn.dataset.equip);
+            state.inventory[idx].equipped = !state.inventory[idx].equipped;
+            openModal('inventory');
+          };
+        });
+        body.querySelectorAll('[data-use]').forEach((btn) => {
+          btn.onclick = () => {
+            const idx = Number(btn.dataset.use);
+            const it = state.inventory[idx];
+            if (it && it.count > 0) {
+              state.hp = Math.min(state.maxHp, state.hp + (it.heal || 30));
+              it.count -= 1;
+              if (it.count <= 0) state.inventory.splice(idx, 1);
+              sfx.playPickup();
+              openModal('inventory');
+            }
+          };
+        });
+      } else if (tab === 'skills') {
+        title.textContent = `Telepathy Skill Tree (Points: ${state.skillPoints})`;
+        const defs = [
+          { key: 'mindPulse', name: 'Mind Pulse [Q]', desc: 'AoE telepathic shockwave that damages & knocks back enemies.' },
+          { key: 'telepathicShield', name: 'Family Ward', desc: 'Passive +8 DEF from ancestral telepathic protection.' },
+          { key: 'resonanceBlade', name: 'Resonance Blade', desc: 'Passive +10 ATK infused into Levkosh’s mind-blade.' },
+        ];
+        body.innerHTML = defs
+          .map(
+            (d) => `
+          <div class="flex items-center justify-between rounded-xl p-3.5 border border-slate-700 bg-slate-900/70">
+            <div>
+              <div class="font-semibold text-purple-200">${d.name}</div>
+              <div class="text-xs text-slate-300 mt-0.5">${d.desc}</div>
+            </div>
+            ${
+              state.skills[d.key]
+                ? `<span class="px-3 py-1 rounded-lg bg-purple-600/40 text-purple-200 text-xs font-bold">Unlocked</span>`
+                : `<button data-skill="${d.key}" ${state.skillPoints <= 0 ? 'disabled' : ''} class="px-3 py-1 rounded-lg bg-purple-600 disabled:opacity-40 text-xs font-bold">Unlock</button>`
+            }
+          </div>`
+          )
+          .join('');
+        body.querySelectorAll('[data-skill]').forEach((btn) => {
+          btn.onclick = () => {
+            if (state.skillPoints <= 0) return;
+            state.skills[btn.dataset.skill] = true;
+            state.skillPoints -= 1;
+            sfx.playTelepathy();
+            openModal('skills');
+          };
+        });
+      } else {
+        const s = getTotalStats();
+        title.textContent = 'Character Stats & Class';
+        body.innerHTML = `
+          <div class="grid grid-cols-2 gap-3">
+            <div class="rounded-xl p-3 bg-slate-900/70 border border-slate-700">Class: <strong>${state.className}</strong></div>
+            <div class="rounded-xl p-3 bg-slate-900/70 border border-slate-700">Level: <strong>${state.level}</strong></div>
+            <div class="rounded-xl p-3 bg-slate-900/70 border border-slate-700">ATK: <strong>${s.atk}</strong></div>
+            <div class="rounded-xl p-3 bg-slate-900/70 border border-slate-700">DEF: <strong>${s.def}</strong></div>
+            <div class="rounded-xl p-3 bg-slate-900/70 border border-slate-700">Speed: <strong>${s.spd.toFixed(1)}</strong></div>
+            <div class="rounded-xl p-3 bg-slate-900/70 border border-slate-700">Shards: <strong>${state.shardsCollected} / 3</strong></div>
+          </div>`;
+      }
+    }
+
+    function closeModals() {
+      document.getElementById('modal-backdrop').classList.add('hidden');
+    }
+
+    function showEnding(title, summary) {
+      state.ended = true;
+      document.exitPointerLock?.();
+      document.getElementById('ending-title').textContent = title;
+      document.getElementById('ending-summary').textContent = summary;
+      document.getElementById('ending-screen').classList.remove('hidden');
+    }
+
+    // UI Event Bindings
+    document.querySelectorAll('.class-pick').forEach((btn) => {
+      btn.onclick = () => {
+        document.querySelectorAll('.class-pick').forEach((b) => {
+          b.classList.remove('border-sky-400', 'bg-sky-500/15');
+          b.classList.add('border-slate-700', 'bg-slate-900/60');
+        });
+        btn.classList.remove('border-slate-700', 'bg-slate-900/60');
+        btn.classList.add('border-sky-400', 'bg-sky-500/15');
+        state.className = btn.dataset.class;
+      };
+    });
+
+    document.getElementById('btn-play').onclick = () => {
+      sfx.init();
+      const preset = CLASS_PRESETS[state.className];
+      state.maxHp = preset.hp;
+      state.hp = preset.hp;
+      state.maxTp = preset.tp;
+      state.tp = preset.tp;
+      state.baseAtk = preset.atk;
+      state.baseDef = preset.def;
+      state.baseSpd = preset.spd;
+
+      document.getElementById('title-screen').classList.add('hidden');
+      document.getElementById('hud').classList.remove('hidden');
+      state.started = true;
+      showTelepathy('Mother Elena: “Levkosh, stay humble. Talk to us [E] before heading north.”');
+    };
+
+    document.querySelectorAll('.hud-btn[data-modal]').forEach((b) => {
+      b.onclick = () => openModal(b.dataset.modal);
+    });
+    document.getElementById('btn-cam-toggle').onclick = toggleCamera;
+    document.getElementById('btn-attack').onclick = triggerAttack;
+    document.getElementById('btn-pulse').onclick = triggerMindPulse;
+    document.getElementById('btn-heal').onclick = triggerFamilyHeal;
+    document.getElementById('modal-close').onclick = closeModals;
+    document.getElementById('dialogue-close').onclick = closeDialogue;
+    document.getElementById('btn-continue').onclick = () => {
+      state.ended = false;
+      document.getElementById('ending-screen').classList.add('hidden');
+    };
+    document.getElementById('btn-restart').onclick = () => window.location.reload();
+
+    // =========================================================================
+    // MINI-MAP RENDERER
+    // =========================================================================
+    const minimapCanvas = document.getElementById('minimap');
+    const mctx = minimapCanvas.getContext('2d');
+
+    function drawMinimap() {
+      const w = minimapCanvas.width;
+      const h = minimapCanvas.height;
+      mctx.clearRect(0, 0, w, h);
+
+      const scale = 2.0;
+      const cx = w / 2;
+      const cy = h / 2;
+      const p = levkoshRig.root.position;
+
+      // Path indicator
+      mctx.fillStyle = 'rgba(148,163,184,0.2)';
+      mctx.fillRect(cx - p.x * scale - 4, 0, 8, h);
+
+      // NPCs
+      for (const npc of npcs) {
+        const mx = cx + (npc.rig.root.position.x - p.x) * scale;
+        const my = cy + (npc.rig.root.position.z - p.z) * scale;
+        mctx.fillStyle = '#e879f9';
+        mctx.beginPath();
+        mctx.arc(mx, my, 3.5, 0, Math.PI * 2);
+        mctx.fill();
+      }
+
+      // Shards
+      for (const sh of shards) {
+        if (sh.collected) continue;
+        const mx = cx + (sh.mesh.position.x - p.x) * scale;
+        const my = cy + (sh.mesh.position.z - p.z) * scale;
+        mctx.fillStyle = '#fbbf24';
+        mctx.fillRect(mx - 2.5, my - 2.5, 5, 5);
+      }
+
+      // Enemies
+      for (const en of enemies) {
+        if (!en.alive) continue;
+        const mx = cx + (en.rig.root.position.x - p.x) * scale;
+        const my = cy + (en.rig.root.position.z - p.z) * scale;
+        mctx.fillStyle = en.isBoss ? '#ef4444' : '#fb923c';
+        mctx.beginPath();
+        mctx.arc(mx, my, en.isBoss ? 5 : 3, 0, Math.PI * 2);
+        mctx.fill();
+      }
+
+      // Player
+      mctx.fillStyle = '#38bdf8';
+      mctx.beginPath();
+      mctx.arc(cx, cy, 4.5, 0, Math.PI * 2);
+      mctx.fill();
+    }
+
+    // =========================================================================
+    // HUD SYNC
+    // =========================================================================
+    function syncHud() {
+      document.getElementById('hud-class').textContent = state.className;
+      document.getElementById('hud-level').textContent = state.level;
+      document.getElementById('hud-hp-text').textContent = `${Math.ceil(state.hp)} / ${state.maxHp}`;
+      document.getElementById('hud-hp-bar').style.width = `${(state.hp / state.maxHp) * 100}%`;
+      document.getElementById('hud-tp-text').textContent = `${Math.floor(state.tp)} / ${state.maxTp}`;
+      document.getElementById('hud-tp-bar').style.width = `${(state.tp / state.maxTp) * 100}%`;
+      document.getElementById('hud-xp-text').textContent = `${state.xp} / ${state.xpToNext}`;
+      document.getElementById('hud-xp-bar').style.width = `${(state.xp / state.xpToNext) * 100}%`;
+
+      const boss = enemies.find((e) => e.isBoss);
+      const bossHud = document.getElementById('boss-hud');
+      if (boss && boss.alive && levkoshRig.root.position.distanceTo(boss.rig.root.position) < 28) {
+        bossHud.classList.remove('hidden');
+        document.getElementById('boss-hp-text').textContent = `${boss.hp} / ${boss.maxHp}`;
+        document.getElementById('boss-hp-bar').style.width = `${(boss.hp / boss.maxHp) * 100}%`;
+      } else {
+        bossHud.classList.add('hidden');
+      }
+
+      const nearNpc = npcs.some((n) => levkoshRig.root.position.distanceTo(n.rig.root.position) < 4.5);
+      document.getElementById('interact-prompt').classList.toggle('hidden', !nearNpc);
+    }
+
+    // =========================================================================
+    // MAIN LOOP
+    // =========================================================================
+    let lastTime = performance.now();
+    function animate(now) {
+      requestAnimationFrame(animate);
+      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
+      const elapsed = now * 0.001;
+
+      if (state.hitstop > 0) {
+        state.hitstop -= dt;
+        renderer.render(scene, camera);
+        return;
+      }
+
+      if (state.started && !state.ended) {
+        // Cooldowns & TP regen
+        state.attackTimer = Math.max(0, state.attackTimer - dt);
+        state.pulseCooldown = Math.max(0, state.pulseCooldown - dt);
+        state.healCooldown = Math.max(0, state.healCooldown - dt);
+        state.tp = Math.min(state.maxTp, state.tp + dt * 5.5);
+
+        // Movement
+        const stats = getTotalStats();
+        const sprint = keys['ShiftLeft'] || keys['ShiftRight'] ? 1.45 : 1.0;
+        const speed = stats.spd * sprint;
+
+        let moveForward = 0;
+        let moveRight = 0;
+        if (keys['KeyW'] || keys['ArrowUp']) moveForward += 1;
+        if (keys['KeyS'] || keys['ArrowDown']) moveForward -= 1;
+        if (keys['KeyD'] || keys['ArrowRight']) moveRight += 1;
+        if (keys['KeyA'] || keys['ArrowLeft']) moveRight -= 1;
+
+        const forwardVec = new THREE.Vector3(-Math.sin(state.yaw), 0, -Math.cos(state.yaw));
+        const rightVec = new THREE.Vector3(Math.cos(state.yaw), 0, -Math.sin(state.yaw));
+        const moveVec = new THREE.Vector3()
+          .addScaledVector(forwardVec, moveForward)
+          .addScaledVector(rightVec, moveRight);
+
+        const isMoving = moveVec.lengthSq() > 0.001;
+        if (isMoving) {
+          moveVec.normalize();
+          levkoshRig.root.position.addScaledVector(moveVec, speed * dt);
+          const targetYaw = Math.atan2(moveVec.x, moveVec.z);
+          levkoshRig.root.rotation.y = targetYaw;
+
+          state.stepAccum += dt * sprint;
+          if (state.stepAccum > 0.42) {
+            state.stepAccum = 0;
+            sfx.playFootstep(getSurfaceType(levkoshRig.root.position.x, levkoshRig.root.position.z));
+          }
+        }
+
+        // Clamp inside Vilchos bounds
+        levkoshRig.root.position.x = THREE.MathUtils.clamp(levkoshRig.root.position.x, -42, 42);
+        levkoshRig.root.position.z = THREE.MathUtils.clamp(levkoshRig.root.position.z, -42, 34);
+
+        // Jump & Ground Raycast
+        if (keys['Space'] && state.grounded) {
+          state.velY = 8.2;
+          state.grounded = false;
+        }
+        state.velY -= 21.0 * dt;
+        levkoshRig.root.position.y += state.velY * dt;
+        const groundY = getTerrainHeight(levkoshRig.root.position.x, levkoshRig.root.position.z);
+        if (levkoshRig.root.position.y <= groundY) {
+          levkoshRig.root.position.y = groundY;
+          state.velY = 0;
+          state.grounded = true;
+        }
+
+        // Animate Levkosh
+        animateRig(levkoshRig, elapsed, isMoving ? sprint : 0, state.attackTimer / 0.42, 0, false);
+
+        // Shards collection
+        for (const sh of shards) {
+          if (sh.collected) continue;
+          sh.mesh.rotation.y += dt * 1.8;
+          sh.mesh.position.y += Math.sin(elapsed * 3 + sh.id) * 0.004;
+          if (sh.mesh.position.distanceTo(levkoshRig.root.position.clone().add(new THREE.Vector3(0, 1.2, 0))) < 2.2) {
+            sh.collected = true;
+            sh.mesh.visible = false;
+            state.shardsCollected += 1;
+            gainXp(45);
+            sfx.playPickup();
+            if (state.shardsCollected >= 3) state.quests[1].done = true;
+            showTelepathy(`Memory Shard collected (${state.shardsCollected}/3).`);
+          }
+        }
+
+        // NPCs idle breathing
+        for (const npc of npcs) {
+          animateRig(npc.rig, elapsed + npc.x, 0, 0, 0, false);
+        }
+
+        // Enemies AI & Combat
+        for (const en of enemies) {
+          if (!en.alive) continue;
+          en.hitFlash = Math.max(0, en.hitFlash - dt);
+          en.attackTimer = Math.max(0, en.attackTimer - dt);
+
+          const toPlayer = levkoshRig.root.position.clone().sub(en.rig.root.position);
+          toPlayer.y = 0;
+          const dist = toPlayer.length();
+
+          let enSpeed = 0;
+          if (dist < 22 && dist > (en.isBoss ? 3.2 : 2.3)) {
+            toPlayer.normalize();
+            en.rig.root.position.addScaledVector(toPlayer, (en.isBoss ? 4.3 : 3.4) * dt);
+            en.rig.root.rotation.y = Math.atan2(toPlayer.x, toPlayer.z);
+            enSpeed = 0.8;
+          } else if (dist <= (en.isBoss ? 3.2 : 2.3) && en.attackTimer <= 0) {
+            en.attackTimer = en.isBoss ? 1.35 : 1.7;
+            const statsNow = getTotalStats();
+            const taken = Math.max(3, en.atk - Math.round(statsNow.def * 0.45));
+            state.hp -= taken;
+            sfx.playHit(en.isBoss);
+            if (state.hp <= 0) {
+              state.hp = 0;
+              showEnding(
+                'Levkosh Fell Without His Bond',
+                'Just as the telepathy warned, Levkosh suffered when he ignored his family’s guidance. Rest in peace, Levkosh—remember humility before pride.'
+              );
+            }
+          }
+
+          // Knockback
+          if (en.knockback.lengthSq() > 0.05) {
+            en.rig.root.position.addScaledVector(en.knockback, dt);
+            en.knockback.multiplyScalar(0.85);
+          }
+
+          en.rig.root.position.y = getTerrainHeight(en.rig.root.position.x, en.rig.root.position.z);
+          animateRig(en.rig, elapsed, enSpeed, en.attackTimer > 1.0 ? 0.5 : 0, en.hitFlash, en.isBoss);
+        }
+
+        // Telepathy Pulse ring animation
+        if (pulseRing._anim > 0) {
+          pulseRing._anim -= dt * 2.2;
+          pulseRing.scale.setScalar(1 + (1 - pulseRing._anim) * 11);
+          pulseRingMat.opacity = Math.max(0, pulseRing._anim * 0.85);
+        }
+
+        // Camera positioning (3rd / 1st person)
+        const pPos = levkoshRig.root.position;
+        if (state.cameraMode === 'first') {
+          levkoshRig.root.visible = false;
+          camera.position.set(pPos.x, pPos.y + 1.68, pPos.z);
+          camera.rotation.order = 'YXZ';
+          camera.rotation.y = state.yaw + Math.PI;
+          camera.rotation.x = -state.pitch * 0.5;
+        } else {
+          levkoshRig.root.visible = true;
+          const camDist = 8.5;
+          const cx = pPos.x + Math.sin(state.yaw) * camDist;
+          const cz = pPos.z + Math.cos(state.yaw) * camDist;
+          const cy = pPos.y + 2.4 + state.pitch * 5.2;
+          camera.position.lerp(new THREE.Vector3(cx, cy, cz), 0.14);
+          camera.lookAt(pPos.x, pPos.y + 1.55, pPos.z);
+        }
+
+        syncHud();
+        drawMinimap();
+      } else {
+        // Title screen gentle orbit
+        const t = elapsed * 0.22;
+        camera.position.set(Math.sin(t) * 24, 11, Math.cos(t) * 24);
+        camera.lookAt(0, 2, 0);
+        animateRig(levkoshRig, elapsed, 0, 0, 0, false);
+      }
+
+      renderer.render(scene, camera);
+    }
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    requestAnimationFrame(animate);
+  </script>
+</body>
+</html>
